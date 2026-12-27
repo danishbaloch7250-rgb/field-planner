@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daily Field Planner</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0f766e">
+<meta name="claude:search" content="A mobile planner for field work, organised by village tiles with progress graphics. You add tasks such as formations, follow-ups, recovery and screening, then tick them off on the day. Records stay in your own browser.">
+<style>
+:root{--bg:#f2f5f4;--card:#fff;--ink:#17211f;--mut:#5d6b68;--line:#d9e0de;--acc:#0f766e;--on:#fff;--bad:#b42318}
+@media (prefers-color-scheme:dark){:root{--bg:#101514;--card:#1a2220;--ink:#e8efed;--mut:#9aaaa6;--line:#2d3835;--acc:#3bbfb0;--on:#06201d;--bad:#ff8a7a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main,header{max-width:640px;margin:0 auto;padding:12px}
+h1{font-size:20px;margin:0}h2{font-size:15px;margin:18px 0 6px}
+small,.mut{color:var(--mut)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{text-align:left;padding:14px;border-radius:16px}
+.tile b{display:block;font-size:22px}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--acc)}
+.hero{display:flex;gap:16px;align-items:center}
+.ring{width:96px;height:96px;flex:none;border-radius:50%;display:grid;place-items:center}
+.ring span{width:72px;height:72px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-weight:700;font-size:20px}
+.task{border-left:6px solid var(--c)}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+button{cursor:pointer}
+.on,.primary{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}
+.row{display:flex;gap:10px;align-items:flex-start}
+.row>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.row input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:var(--acc)}
+.done b{text-decoration:line-through;color:var(--mut)}
+.late{color:var(--bad);font-weight:600}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.acts button{padding:4px 10px;font-size:14px}
+a{color:var(--acc)}
+label{display:block;font-size:14px;margin-top:8px;color:var(--mut)}
+label input,label select,label textarea,textarea{width:100%;color:var(--ink)}
+.wide{width:100%;margin-top:10px}
+details summary{cursor:pointer;font-weight:600}details:not([open]){display:none}
+.top{background:linear-gradient(135deg,#0f766e,#2563eb);color:#fff;border-radius:0 0 24px 24px;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:18px 16px}
+.top small{color:#e0f2f1}.top svg{width:110px;flex:none}
+.card,.tile{box-shadow:0 3px 10px #0000000f}
+.stats,.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{border-radius:14px;padding:10px 4px;text-align:center;background:var(--card);border:1px solid var(--line);border-bottom:4px solid var(--c);font-size:12px}
+.stat i{font-style:normal;font-size:24px;display:block}.stat b{display:block;font-size:20px}
+.grid .tile{border-top:5px solid var(--c)}
+.chart{display:flex;align-items:flex-end;gap:10px;height:130px}
+.col{flex:1;text-align:center;font-size:12px;display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.col i{display:block;border-radius:8px 8px 3px 3px;background:var(--c);min-height:4px}
+.chips button{font-size:12px;padding:8px 4px}.chips button span{display:block;font-size:22px}
+.empty{text-align:center;padding:20px;font-size:44px}.empty div{font-size:15px}
+#big{position:fixed;right:max(16px,calc(50% - 304px));bottom:16px;width:auto;border-radius:99px;padding:14px 22px;box-shadow:0 6px 18px #0006;z-index:3}
+main{padding-bottom:90px}
+.task{border-left:0;padding:0;overflow:hidden;border-radius:16px}
+.head{display:flex;align-items:center;gap:10px;padding:12px;background:color-mix(in srgb,var(--c) 14%,var(--card))}
+.ava{width:44px;height:44px;flex:none;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font-size:22px}
+.head div{flex:1;min-width:0;overflow-wrap:anywhere}.head b{display:block;font-size:17px}
+.head input{width:28px;height:28px;flex:none;accent-color:#16a34a}
+.body{padding:10px 12px}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{font-size:13px;padding:3px 10px;border-radius:99px;background:var(--bg);border:1px solid var(--line);overflow-wrap:anywhere}
+.pill.red{color:var(--bad);border-color:var(--bad)}.pill.green{color:#16a34a;border-color:#16a34a}
+.call{user-select:text;width:100%;border:0;display:block;margin-top:8px;text-align:center;padding:9px;border-radius:10px;background:#16a34a;color:#fff;text-decoration:none;font-weight:600}
+.note{margin-top:8px;font-size:14px}
+.acts button{flex:1}
+h2.tag{display:inline-block;color:#fff;background:var(--c);border-radius:99px;padding:4px 14px}
+.done .head b{text-decoration:line-through}
+.banner{color:#fff;border:0;border-radius:20px;background:linear-gradient(135deg,var(--c),#111827)}
+.banner .mut{color:#e5e7eb}.banner .ring span{color:var(--ink)}
+.big{font-size:34px}
+[hidden]{display:none!important}
+#clock{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:4px}
+</style>
+</head>
+<body>
+<header class="top"><div><h1>Daily Field Planner</h1><small id="today"></small><div id="clock"></div><small id="cloud" role="status"></small></div>
+<svg viewBox="0 0 120 80" aria-hidden="true"><circle cx="96" cy="18" r="11" fill="#fde047"/><path d="M0 70Q30 45 62 66T120 60V80H0Z" fill="#4ade80"/><path d="M18 66V46l15-13 15 13v20Z" fill="#fff"/><path d="M14 48l19-17 19 17" fill="none" stroke="#f97316" stroke-width="5"/><rect x="29" y="52" width="9" height="14" fill="#0f766e"/><path d="M62 68V54l11-9 11 9v14Z" fill="#fef3c7"/><path d="M59 56l14-12 14 12" fill="none" stroke="#dc2626" stroke-width="4"/><rect x="98" y="50" width="4" height="18" fill="#92400e"/><circle cx="100" cy="46" r="10" fill="#166534"/></svg></header>
+<main>
+<div id="view"></div>
+<button type="button" class="primary" id="big">➕ New task</button>
+
+<details class="card" id="addBox"><summary id="addTitle">+ Add new task ✕</summary>
+<form id="form">
+<label>Village<select id="fVillage"></select></label>
+<label>Task type</label><div class="chips" id="chips"></div><select id="fType" hidden></select>
+<label>Date (when to do it)<input type="date" id="fDate" required></label>
+<label>Client name<input id="fName"></label>
+<label>Phone (optional)<input id="fPhone" inputmode="tel"></label>
+<label>Client ID (optional)<input id="fCid" inputmode="numeric"></label>
+<div id="bm">
+<label>Product<input id="fProduct"></label>
+<label>Amount<input id="fAmount" inputmode="numeric"></label>
+<label>Reason of screening<input id="fReason"></label>
+</div>
+<label>Note<textarea id="fNote" rows="2"></textarea></label>
+<button class="primary wide" id="save">Save</button>
+<button type="button" class="wide" id="cancel" hidden>Cancel edit</button>
+</form>
+</details>
+
+<div class="card" id="vbox" hidden><label>Village numbers, separated by commas<input id="vlist"></label><button type="button" class="primary wide" id="vsave">Save villages</button></div>
+<p id="msg" role="status" class="late"></p>
+<p class="mut" style="text-align:center;font-size:13px;margin:20px 0 0">TOTAL BELIEVE ON ALLAH IS THE WAY OF SUCCESS🏆<br>© Made by Danish-14954</p>
+</main>
+<script>
+const $=i=>document.getElementById(i);
+const TYPES=["Formation","Recovery","Dues Follow-up","LUC + Animal Tag","BM Screening","Other"];
+const F=["fVillage","fType","fDate","fName","fPhone","fCid","fProduct","fAmount","fReason","fNote"];
+const LOOK={"Formation":["👥","#2563eb"],"Recovery":["💰","#16a34a"],"Dues Follow-up":["📞","#ea580c"],"LUC + Animal Tag":["🐄","#9333ea"],"BM Screening":["📝","#db2777"],"Other":["📌","#64748b"]};
+const HUES=["#2563eb","#16a34a","#ea580c","#9333ea","#db2777","#0891b2"];
+const nm=k=>k==="Recovery"?"Same Day / OD":k;
+const KEY="village-planner-v1";
+const iso=(d=new Date())=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+let S={villages:["168","31","30","29","55","54"],tasks:[]},tab="today",editing=null,armed=null,canSave=true;
+const good=d=>d&&Array.isArray(d.villages)&&Array.isArray(d.tasks);
+try{const d=JSON.parse(localStorage.getItem(KEY));if(good(d))S=d}catch(e){canSave=false}
+function keep(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){canSave=false}}
+function store(){keep();push();if(!canSave&&!cloud)say("This browser is not saving data.")}
+// Online copy: one private document per task. "base" is what the server last confirmed,
+// so an edit or delete made without signal is sent later instead of being overwritten.
+let cloud=null,ready=false,busy=false,base={};
+try{base=JSON.parse(localStorage.getItem(KEY+"-base"))||{}}catch(e){}
+const pack=t=>JSON.stringify(Object.keys(t).sort().reduce((o,k)=>(o[k]=t[k],o),{}));
+const keepBase=()=>{try{localStorage.setItem(KEY+"-base",JSON.stringify(base))}catch(e){}};
+const status=t=>$("cloud").textContent=t;
+const changes=()=>{const now={};S.tasks.forEach(t=>now[t.id]=pack(t));return [...new Set([...Object.keys(now),...Object.keys(base)])].filter(id=>now[id]!==base[id]).map(id=>[id,now[id]])};
+async function push(){
+ if(!cloud||!ready||busy){if(cloud&&changes().length)status("⏳ Not saved online yet");return}
+ busy=true;
+ try{let todo;while((todo=changes()).length){status("⏳ Saving online...");const [id,v]=todo[0];
+   if(v){await cloud.doc(id).set(JSON.parse(v));base[id]=v}else{await cloud.doc(id).delete();delete base[id]}keepBase()}
+  status("☁️ Saved online")}
+ catch(e){status("⚠️ Not saved online. Will try again.")}
+ busy=false;
+}
+function merge(docs){
+ const remote={};docs.forEach(d=>remote[d.id]=pack(d.data()));
+ const local={};S.tasks.forEach(t=>local[t.id]=pack(t));
+ let changed=false;
+ new Set([...Object.keys(remote),...Object.keys(local),...Object.keys(base)]).forEach(id=>{
+  const L=local[id],R=remote[id],B=base[id];
+  if(L===R){if(R)base[id]=R;else delete base[id]}
+  else if(L===B){changed=true;if(R){local[id]=R;base[id]=R}else{delete local[id];delete base[id]}}
+ });
+ keepBase();
+ if(changed){S.tasks=Object.values(local).map(v=>JSON.parse(v));keep();render()}
+}
+async function connect(){
+ if(!window.claude?.use)return status("📱 Saved on this phone");
+ status("⏳ Connecting...");
+ try{
+  const [db,user]=await Promise.all([claude.use("db"),claude.use("user")]),id=await user?.id();
+  if(!db||!id)return status("📱 Saved on this phone");
+  cloud=db.collection("data/users/"+id);
+  const slow=setTimeout(()=>status("📱 No connection. Saved on this phone for now."),10000);
+  cloud.onSnapshot(q=>{if(q.metadata.fromCache)return;clearTimeout(slow);ready=true;merge(q.docs);push()},
+   ()=>{clearTimeout(slow);ready=false;status("⚠️ Online saving stopped. Close and reopen the page.")});
+ }catch(e){status("📱 Saved on this phone")}
+}
+addEventListener("online",push);setInterval(push,30000);
+function say(t){$("msg").textContent=t}
+function el(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
+function btn(text,fn,cls){const b=el("button",text,cls);b.type="button";b.onclick=fn;return b}
+function options(sel,list){const v=sel.value;sel.replaceChildren(...list.map(x=>new Option(x,x)));if(list.includes(v))sel.value=v}
+const inBox=(t,v)=>v==="bm"?t.type==="BM Screening":t.village===v&&t.type!=="BM Screening";
+const pending=v=>S.tasks.filter(t=>!t.done&&t.date<=iso()&&(!v||inBox(t,v))).length;
+function card(t){
+ const c=el("div",null,"card task"+(t.done?" done":"")),head=el("div",null,"head"),body=el("div",null,"body"),who=el("div"),x=el("input"),late=!t.done&&t.date<iso();
+ c.style.setProperty("--c",LOOK[t.type][1]);
+ x.type="checkbox";x.checked=!!t.done;x.setAttribute("aria-label","Done");
+ x.onchange=()=>{t.done=x.checked?iso():"";store();render()};
+ who.append(el("b",t.name||nm(t.type)),el("small",nm(t.type)+(tab==="today"||tab==="bm"?" · Village "+t.village:"")));
+ head.append(el("span",LOOK[t.type][0],"ava"),who,x);
+ const pills=el("div",null,"pills");
+ pills.append(el("span",t.done?"✅ Done":late?"⚠️ Late · "+t.date:"📅 "+t.date,"pill"+(t.done?" green":late?" red":"")));
+ [t.cid&&"🆔 "+t.cid,t.product&&"📦 "+t.product,t.amount&&"💵 "+t.amount,t.reason&&"🔎 "+t.reason].filter(Boolean).forEach(v=>pills.append(el("span",v,"pill")));
+ body.append(pills);
+ if(t.note)body.append(el("div","🗒️ "+t.note,"note"));
+ if(t.phone){const b=btn("📋 "+t.phone,async()=>{try{await toClipboard(t.phone);b.textContent="✅ Copied: "+t.phone}catch(e){b.textContent=t.phone;getSelection().selectAllChildren(b);say("Could not copy. Press and hold the number to copy it.")}setTimeout(()=>b.textContent="📋 "+t.phone,2000)},"call");body.append(b)}
+ const a=el("div",null,"acts");
+ a.append(btn("✏️ Edit",()=>edit(t)),btn("⏭️ Tomorrow",()=>{const n=new Date();n.setDate(n.getDate()+1);t.date=iso(n);t.done="";store();render()}),
+  btn(armed===t.id?"Confirm delete?":"🗑️ Delete",()=>{if(armed!==t.id){armed=t.id}else{S.tasks=S.tasks.filter(y=>y!==t);if(editing===t.id)reset();store()}render()}));
+ if(t.type==="BM Screening")a.append(btn("📋 Copy",()=>copy(["Screening Client Details","Client Name: "+(t.name||""),"Client Phone: "+(t.phone||""),"Client Village/Community: "+t.village,"Product: "+(t.product||""),"Amount: "+(t.amount||""),"Reason Of Screening: "+(t.reason||"")].join("\n"))));
+ body.append(a);c.append(head,body);return c;
+}
+function section(v,title,list){if(!list.length)return;const h=el("h2",(LOOK[title]?LOOK[title][0]:title==="Completed"?"✅":"🗓️")+" "+nm(title)+" ("+list.length+")","tag");h.style.setProperty("--c",LOOK[title]?LOOK[title][1]:title==="Completed"?"#16a34a":"#475569");v.append(h);
+ if(tab!=="bm")return v.append(...list.map(card));
+ const by=[...list].sort((a,b)=>a.village.localeCompare(b.village,undefined,{numeric:true}));
+ by.forEach((t,i)=>{if(!i||by[i-1].village!==t.village){const n=by.filter(y=>y.village===t.village).length;v.append(el("h2","🏘️ Village "+t.village+" ("+n+")"))}v.append(card(t))})}
+function render(){
+ $("today").textContent=new Date().toDateString();
+ if(tab!=="today"&&tab!=="bm"&&!S.villages.includes(tab))tab="today";
+ const list=S.tasks.filter(t=>tab==="today"||inBox(t,tab)).sort((a,b)=>a.date.localeCompare(b.date)||TYPES.indexOf(a.type)-TYPES.indexOf(b.type));
+ $("big").hidden=tab!=="today";if(tab!=="today")$("vbox").hidden=true;
+ const v=$("view");v.replaceChildren();
+ const go=t=>{tab=t;armed=null;if(!editing)$("addBox").open=false;if(!editing){if(t==="bm"){$("fType").value="BM Screening";sync()}else if(t!=="today"){$("fVillage").value=t;if($("fType").value==="BM Screening"){$("fType").value=TYPES[0];sync()}}}render();scrollTo(0,0)};
+ if(tab!=="today")v.append(btn("⬅ Back",()=>go("today")));
+ v.append(el("h2",tab==="today"?"Today's plan":tab==="bm"?"📝 BM Screening":"🏘️ Village "+tab));
+ const done=list.filter(t=>t.done===iso()).length,total=done+list.filter(t=>!t.done&&t.date<=iso()).length,pct=total?Math.round(done*100/total):0;
+ const hero=el("div",null,"card hero"),ring=el("div",null,"ring"),info=el("div");
+ ring.style.background="conic-gradient(var(--acc) "+pct+"%,var(--line) 0)";ring.append(el("span",pct+"%"));
+ if(tab!=="today"){hero.classList.add("banner");hero.style.setProperty("--c",tab==="bm"?LOOK["BM Screening"][1]:HUES[S.villages.indexOf(tab)%6]);info.append(el("div",tab==="bm"?"📝":"🏘️","big"))}
+ info.append(el("b",done+" / "+total+" tasks done"),el("div",total-done+" remaining","mut"));hero.append(ring,info);v.append(hero);
+ if(tab==="today"){
+  const st=el("div",null,"stats");
+  TYPES.forEach(k=>{const c=el("div",null,"stat");c.style.setProperty("--c",LOOK[k][1]);c.append(el("i",LOOK[k][0]),el("b",list.filter(t=>t.type===k&&!t.done&&t.date<=iso()).length),nm(k));st.append(c)});
+  v.append(el("h2","Pending by task"),st,el("h2","My boxes"));
+  const g=el("div",null,"grid");
+  [...S.villages,"bm"].forEach(n=>{const bm=n==="bm";const p=pending(n),d=S.tasks.filter(t=>inBox(t,n)&&t.done===iso()).length,c=btn("",()=>go(n),"tile"),bar=el("div",null,"bar"),f=el("i");
+   f.style.width=(p+d?d*100/(p+d):0)+"%";if(p+d){bar.style.background="#dc2626";f.style.background="#16a34a"}bar.append(f);c.style.setProperty("--c",bm?LOOK["BM Screening"][1]:HUES[S.villages.indexOf(n)%6]);if(bm)c.style.gridColumn="1/-1";c.append(el("span",bm?"📝 Screening":"🏘️ Village"),el("b",bm?"BM Screening":n),el("small",p?p+(p>1?" tasks":" task")+" pending":"No pending tasks"),bar);g.append(c)});
+  v.append(g);
+  v.append(btn("✏️ My villages",()=>{$("vbox").hidden=!$("vbox").hidden;$("vlist").value=S.villages.join(", ");if(!$("vbox").hidden)$("vbox").scrollIntoView({block:"center"})},"wide"));
+ }
+ if(tab==="today"){
+  return;
+ }
+ const due=list.filter(t=>!t.done&&t.date<=iso());
+ if(!due.length){const e=el("div",null,"card empty","");e.textContent="🎉";e.append(el("div","No pending tasks for today.","mut"));v.append(e)}
+ TYPES.forEach(k=>section(v,k,due.filter(t=>t.type===k)));
+ section(v,"Upcoming",list.filter(t=>!t.done&&t.date>iso()));
+ section(v,"Completed",list.filter(t=>t.done).sort((a,b)=>b.done.localeCompare(a.done)));
+}
+function chips(){$("chips").replaceChildren(...TYPES.map(k=>{const b=btn("",()=>{$("fType").value=k;sync()},$("fType").value===k?"on":"");b.append(el("span",LOOK[k][0]),nm(k));return b}))}
+function sync(){chips();$("fCid").parentElement.hidden=$("fType").value==="Formation";$("bm").hidden=$("fType").value!=="BM Screening"}
+function reset(){editing=null;["fName","fPhone","fCid","fProduct","fAmount","fReason","fNote"].forEach(i=>$(i).value="");$("addTitle").textContent="+ Add new task ✕";$("addBox").open=false;$("cancel").hidden=true}
+function edit(t){editing=t.id;const m={fVillage:"village",fType:"type",fDate:"date",fName:"name",fPhone:"phone",fCid:"cid",fProduct:"product",fAmount:"amount",fReason:"reason",fNote:"note"};F.forEach(i=>$(i).value=t[m[i]]||"");$("addTitle").textContent="Edit task";$("cancel").hidden=false;sync();$("addBox").open=true;$("addBox").scrollIntoView()}
+const make=name=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),village:$("fVillage").value,type:$("fType").value,date:$("fDate").value||iso(),name,done:""});
+$("form").onsubmit=e=>{e.preventDefault();
+ const data={village:$("fVillage").value,type:$("fType").value,date:$("fDate").value||iso()};
+ const map={name:"fName",phone:"fPhone",cid:"fCid",product:"fProduct",amount:"fAmount",reason:"fReason",note:"fNote"};
+ for(const k in map)data[k]=$(map[k]).value.trim();
+ data.phone=noDash(data.phone);if(data.type==="Formation")data.cid="";
+ const old=S.tasks.find(t=>t.id===editing);
+ if(old)Object.assign(old,data);else S.tasks.push(Object.assign(make(""),data));
+ say("Saved.");reset();store();render()};
+$("big").onclick=()=>{$("addBox").open=true;$("addBox").scrollIntoView()};$("cancel").onclick=reset;$("fType").onchange=sync;
+async function toClipboard(text){
+ const a=document.createElement("textarea");a.value=text;a.readOnly=true;a.style.cssText="position:fixed;top:0;left:0;opacity:0";document.body.append(a);a.focus({preventScroll:true});a.select();a.setSelectionRange(0,text.length);
+ let ok=false;try{ok=document.execCommand("copy")}catch(e){}a.remove();
+ if(!ok)await navigator.clipboard.writeText(text);
+}
+async function copy(text){try{await toClipboard(text);say("Copied.")}catch(e){say("Could not copy. Select and copy this text:\n"+text);$("msg").style.whiteSpace="pre-wrap";$("msg").scrollIntoView()}}
+$("fPhone").addEventListener("input",e=>{const i=e.target;let d=i.value.replace(/\D/g,"");if(d.startsWith("92")&&d.length>=12)d="0"+d.slice(2);const v=noDash(d.slice(0,11));if(v!==i.value)i.value=v});
+let day=iso();
+function tick(){const n=new Date();$("clock").textContent="🕒 "+n.toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit",second:"2-digit"});if(iso()!==day){day=iso();render()}}
+tick();setInterval(tick,1000);
+$("vsave").onclick=()=>{
+ const list=[...new Set($("vlist").value.split(",").map(x=>x.trim()).filter(x=>x&&x!=="today"&&x!=="bm"))];
+ S.tasks.forEach(t=>{if(!list.includes(t.village))list.push(t.village)});
+ if(!list.length)return say("Write at least one village.");
+ S.villages=list;store();vill();$("vbox").hidden=true;say("Villages saved.");render()};
+function vill(){options($("fVillage"),S.villages)}
+const noDash=n=>n.replace(/[-\s]/g,"").replace(/^(0\d{3})(?=\d)/,"$1 ");
+function start(h){
+ S.tasks=S.tasks.filter(t=>!(t.id.startsWith("demo-")&&String(t.name).startsWith("Demo Client")));S.tasks.forEach(t=>{if(t.phone)t.phone=noDash(t.phone)});store();options($("fType"),TYPES);vill();$("fDate").value=iso();
+ if(h&&h.f){tab=h.tab;editing=h.editing;F.forEach((i,n)=>$(i).value=h.f[n]);if(editing)$("cancel").hidden=false}
+ if(editing)$("addBox").open=true;sync();render();if(!canSave)store();
+}
+connect();
+window.claude?.hot?.snapshot(()=>({tab,editing,f:F.map(i=>$(i).value)}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js");
+navigator.storage?.persist?.();
+</script>
+</body>
+</html>
